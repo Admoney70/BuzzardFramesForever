@@ -2087,12 +2087,15 @@ function BF:ToggleCastDebug()
 	print("|cff11ace9Buzzard Frames|r cast bar debug " .. (self._castDebug and "on" or "off"))
 end
 
+local StartWatchdog   -- defined below StillCasting
+
 local function CastStart(self, event, unit)
 	local s = GetOrMakeState(unit)
 	s.failed = false
 	s.holdUntil = nil
 	if ReadCast(unit, s) then
 		s.generation = (s.generation or 0) + 1
+		StartWatchdog()
 		CastDebug(event, unit, "shown")
 	else
 		-- The START event can beat the cast info for another player's cast;
@@ -2103,6 +2106,7 @@ local function CastStart(self, event, unit)
 			if s.active then return end
 			if ReadCast(unit, s) then
 				s.generation = (s.generation or 0) + 1
+				StartWatchdog()
 				CastDebug(event, unit, "shown on retry")
 				status:UpdateIndicators(unit)
 			else
@@ -2140,10 +2144,56 @@ end
 -- (Stock oUF does the bare `STATE[element].castID ~= castID` at
 -- castbar.lua:318/394/452. That is upstream-sanctioned but inconsistent
 -- with the care ReadCast takes above, so it is not copied here.)
+-- Is the unit still casting or channeling anything at all? Only nil-tests
+-- the duration objects (never their contents), so it is secret-safe.
+local function StillCasting(unit)
+	if UnitCastingDuration(unit) ~= nil then return true end
+	if UnitChannelDuration(unit) ~= nil then return true end
+	if UnitEmpoweredChannelDuration and UnitEmpoweredChannelDuration(unit) ~= nil then return true end
+	return false
+end
+
+-- Watchdog: while any bar is up, look once a second whether its unit is
+-- still casting. Catches a cast whose end event never arrived at all (out
+-- of range, a missed STOP). Runs only while a cast is active.
+local watchdog
+local function Watch()
+	local any = false
+	for unit, s in next, castState do
+		if s.active then
+			if StillCasting(unit) then
+				any = true
+			else
+				CastDebug("WATCHDOG", unit, "no cast any more, cleared")
+				s.active   = false
+				s.failed   = false
+				s.stages   = nil
+				s.duration = nil
+				CastBarStatus:UpdateIndicators(unit)
+			end
+		end
+	end
+	if not any and watchdog then
+		watchdog:Cancel()
+		watchdog = nil
+	end
+end
+StartWatchdog = function()
+	if not watchdog then watchdog = C_Timer.NewTicker(1, Watch) end
+end
+
 local function IsStaleCast(s, castID)
 	if castID == nil or s.castID == nil then return false end
 	if issecretvalue(castID) or issecretvalue(s.castID) then return false end
 	return castID ~= s.castID
+end
+
+-- A cast's end arrived but its castID says it belongs to an older cast.
+-- Trust the client over the IDs: if nothing is being cast any more, the
+-- shown cast is over too (castIDs on Forever have left bars stuck up).
+local function EndedAnyway(s, castID, unit)
+	if not IsStaleCast(s, castID) then return true end
+	return not StillCasting(unit)
 end
 
 local function CastStop(self, event, unit, _, _, a, b, c)
@@ -2158,7 +2208,7 @@ local function CastStop(self, event, unit, _, _, a, b, c)
 		castID = c
 	end
 	-- Stale STOP for a cast we are no longer showing.
-	if IsStaleCast(s, castID) then CastDebug(event, unit, "stale, ignored"); return end
+	if not EndedAnyway(s, castID, unit) then CastDebug(event, unit, "stale, ignored"); return end
 	CastDebug(event, unit)
 	s.active   = false
 	s.failed   = false
@@ -2173,7 +2223,7 @@ local function CastFail(self, event, unit, _, _, a, b)
 	local s = castState[unit]
 	if not s or not s.active then return end
 	local castID = (event == "UNIT_SPELLCAST_FAILED") and a or b
-	if IsStaleCast(s, castID) then CastDebug(event, unit, "stale, ignored"); return end
+	if not EndedAnyway(s, castID, unit) then CastDebug(event, unit, "stale, ignored"); return end
 	CastDebug(event, unit)
 	s.active   = false
 	s.failed   = true      -- indicator applies the hold-then-hide linger
@@ -2190,7 +2240,7 @@ end
 local function CastSucceeded(self, event, unit, _, _, castID)
 	local s = castState[unit]
 	if not s or not s.active or s.kind ~= CAST_KIND_CAST then return end
-	if IsStaleCast(s, castID) then return end
+	if not EndedAnyway(s, castID, unit) then return end
 	CastDebug(event, unit)
 	s.active   = false
 	s.failed   = false
