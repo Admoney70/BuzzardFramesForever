@@ -676,6 +676,9 @@ function BuzzardFramesOptions:BuildRoutes(app)
         -- Interrupted-cast alerts (Pages_InterruptAlert.lua).
         { id = "interruptAlert", title = "Interrupt Alerts", sectionKey = "interruptAlert",
             page = function() return self:InterruptAlertPage() end },
+        -- In-combat icon on group frames (Pages_CombatIndicator.lua).
+        { id = "combatIndicator", title = "Combat Indicator", sectionKey = "combatIndicator",
+            page = function() return self:CombatIndicatorPage() end },
         -- Its five pages (General, Profile Management, Themes, Export,
         -- Import) are RAIL children -- no navigator of its own, so the
         -- rail lists them under the section and no strip repeats them:

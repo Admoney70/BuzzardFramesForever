@@ -115,6 +115,7 @@ Pages_UFLayouts.lua
 Pages_IncomingCasts.lua
 Pages_HealText.lua
 Pages_InterruptAlert.lua
+Pages_CombatIndicator.lua
 
 # Profiles. Pages_ProfilesShared.lua first: it carries the import pipeline
 # (the legacy decoders, the decode/import state, the copy window) that the
