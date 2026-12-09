@@ -2025,6 +2025,16 @@ function BF:PlaceHeaders()
     -- offset computation needed.
     local relPoint = relativePoints[not horizontal][mainGroupAnchor]
     local prevFrame
+    -- Groups Per Row (raid, sorted by group): after every `perRow` shown
+    -- groups the next one starts a new row (or column, when frames grow
+    -- sideways) -- e.g. 4 = groups 1-4 above groups 5-8. Each row sits one
+    -- full group's extent (unitsPerColumn frames) further along the frame
+    -- grow axis, measured from the anchor corner, so a short group in the
+    -- row above never pulls the next row out of line.
+    local perRow = self._contextIsRaid and sp and sp.sortingMode == "GROUP"
+        and tonumber(sp.raidGroupsPerRow) or 0
+    if perRow < 1 then perRow = 0 end
+    local shownCount = 0
     for i, header in self:IterateDetachedHeaders(false) do
         -- Reparent to anchor frame
         header:SetParent(self.anchorFrame or UIParent)
@@ -2064,8 +2074,23 @@ function BF:PlaceHeaders()
             end
         end
         header:ClearAllPoints()
-        if not prevFrame then
-            header:SetPoint(mainGroupAnchor, self.anchorFrame or UIParent, mainGroupAnchor, 0, 0)
+        local rowIndex = (perRow > 0) and math.floor(shownCount / perRow) or 0
+        local startsRow = perRow > 0 and shownCount > 0 and shownCount % perRow == 0
+        if not prevFrame or startsRow then
+            local ox, oy = 0, 0
+            if rowIndex > 0 then
+                local upc = header:GetAttribute("unitsPerColumn") or 5
+                if horizontal then
+                    local step = upc * ((header.frameWidth or 0) + spacingH)
+                    ox = rowIndex * step
+                    if mainGroupAnchor:find("RIGHT") then ox = -ox end
+                else
+                    local step = upc * ((header.frameHeight or 0) + spacingV)
+                    oy = -rowIndex * step
+                    if mainGroupAnchor:find("BOTTOM") then oy = -oy end
+                end
+            end
+            header:SetPoint(mainGroupAnchor, self.anchorFrame or UIParent, mainGroupAnchor, ox, oy)
         else
             header:SetPoint(mainGroupAnchor, prevFrame, relPoint, chainOffX, chainOffY)
         end
@@ -2092,6 +2117,7 @@ function BF:PlaceHeaders()
             header:Show()
             header:Update()  -- force SecureGroupHeader_Update → OnAttributeChanged on children
             prevFrame = header
+            shownCount = shownCount + 1
         else
             header:Hide()
         end
@@ -2601,12 +2627,20 @@ function BF:GetConfiguredGridExtent(ap, isParty, dirOverride)
     else
         numColumns = math.ceil(totalUnits / upc)
     end
+    -- Groups Per Row: the groups wrap into rows of `perRow`, each row one
+    -- more group's worth of frames along the grow axis (see PlaceHeaders).
+    local wrapRows = 1
+    local perRow = isGroup and tonumber(sp and sp.raidGroupsPerRow) or 0
+    if perRow >= 1 and numColumns > perRow then
+        wrapRows = math.ceil(numColumns / perRow)
+        numColumns = perRow
+    end
     local gridCols, gridRows
     if isH then
-        gridCols = upc
+        gridCols = upc * wrapRows
         gridRows = numColumns
     else
-        gridRows = upc
+        gridRows = upc * wrapRows
         gridCols = numColumns
     end
     local fullW = (gridCols * fw + math.max(0, gridCols - 1) * spH) * scale

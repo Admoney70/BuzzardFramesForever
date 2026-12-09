@@ -1038,6 +1038,18 @@ local function RaidGroups(out)
         UnitsField("Units per Row", function()
             return UnitsPerColumnHidden() or not RaidGrowsHorizontally()
         end),
+
+        -- Wrap the eight groups into rows (columns, when frames grow
+        -- sideways). Sorting by Group only.
+        { control = "slider", label = "Groups per Row", bind = "raidGroupsPerRow",
+          min = 0, max = 8, step = 1,
+          desc = "How many raid groups sit side by side before the next "
+              .. "group starts a new row. 4 puts groups 1-4 above groups "
+              .. "5-8; 0 keeps every group in one row. When frames grow "
+              .. "left or right, this is groups per column instead. Only "
+              .. "applies when sorting by Group.",
+          hidden = NotSortingByGroup,
+          onChange = ReloadAnchorSetup, disabled = RaidDisabled },
     }}
 end
 

@@ -1920,6 +1920,23 @@ function BF:_ReconfigureTestFrames(profile, activeCount)
         activeCount, unitsPerColumn, isHorizGrow,
         layoutW, layoutH, spacingH, spacingV, visGroupCount)
 
+    -- Groups per Row (sorted by group): wrap the group slots into rows of
+    -- perRow, each further row one group's extent along the grow axis --
+    -- the same arrangement PlaceHeaders gives the real headers.
+    local perRow = visibleGroupIndices and tonumber(sp and sp.raidGroupsPerRow) or 0
+    if perRow < 1 or not visGroupCount or visGroupCount <= perRow then perRow = 0 end
+    if perRow > 0 then
+        local wrapRows = math.ceil(visGroupCount / perRow)
+        local cols, rows
+        if isHorizGrow then
+            cols, rows = unitsPerColumn * wrapRows, perRow
+        else
+            cols, rows = perRow, unitsPerColumn * wrapRows
+        end
+        bW = cols * layoutW + math.max(0, cols - 1) * spacingH
+        bH = rows * layoutH + math.max(0, rows - 1) * spacingV
+    end
+
     -- Position active frames using the shared grid helper.
     for i, frame in ipairs(frames) do
         if i > activeCount then
@@ -1943,6 +1960,15 @@ function BF:_ReconfigureTestFrames(profile, activeCount)
                 local colX, rowY = ComputeGridPosition(
                     i - 1, unitsPerColumn, isHorizGrow,
                     gridCols, gridRows, visibleGroupIndices, unitsPerColumn)
+                if perRow > 0 then
+                    if isHorizGrow then
+                        colX = colX + math.floor(rowY / perRow) * unitsPerColumn
+                        rowY = rowY % perRow
+                    else
+                        rowY = rowY + math.floor(colX / perRow) * unitsPerColumn
+                        colX = colX % perRow
+                    end
+                end
                 frame:SetPoint(groupAnchor, header, groupAnchor,
                     xMult * colX * (layoutW + spacingH),
                     yMult * rowY * (layoutH + spacingV))

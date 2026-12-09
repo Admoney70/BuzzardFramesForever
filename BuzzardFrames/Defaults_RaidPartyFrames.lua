@@ -132,6 +132,9 @@ BF.raidPartyFrameDefaults = {
             -- grow-direction corner (Grid2 "Layout Anchor = Center").
             raidGrowFromCenter          = false,
             raidSecondaryGrowDirection  = nil,       -- nil = default perpendicular
+            -- Sorted by group: groups per row before wrapping to a new row
+            -- (0 = all groups in one row). 4 = groups 1-4 above 5-8.
+            raidGroupsPerRow            = 0,
         },
 
         -- ================================================================
