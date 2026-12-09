@@ -1050,6 +1050,17 @@ local function RaidGroups(out)
               .. "applies when sorting by Group.",
           hidden = NotSortingByGroup,
           onChange = ReloadAnchorSetup, disabled = RaidDisabled },
+
+        { control = "slider", label = "Group Row Spacing", bind = "raidGroupRowSpacing",
+          min = 0, max = 60, step = 1,
+          desc = "Extra gap, in pixels, between the rows of groups that "
+              .. "Groups per Row makes (columns, when frames grow sideways).",
+          hidden = function()
+              if NotSortingByGroup() then return true end
+              local sp = GetSP()
+              return not (sp and (tonumber(sp.raidGroupsPerRow) or 0) >= 1)
+          end,
+          onChange = ReloadAnchorSetup, disabled = RaidDisabled },
     }}
 end
 

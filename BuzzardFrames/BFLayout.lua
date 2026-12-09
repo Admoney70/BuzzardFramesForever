@@ -2034,6 +2034,9 @@ function BF:PlaceHeaders()
     local perRow = self._contextIsRaid and sp and sp.sortingMode == "GROUP"
         and tonumber(sp.raidGroupsPerRow) or 0
     if perRow < 1 then perRow = 0 end
+    -- Extra gap between wrapped rows (Group Row Spacing), on top of the
+    -- normal frame spacing.
+    local rowGap = (perRow > 0) and self:PixelSnap(tonumber(sp.raidGroupRowSpacing) or 0) or 0
     local shownCount = 0
     for i, header in self:IterateDetachedHeaders(false) do
         -- Reparent to anchor frame
@@ -2081,11 +2084,11 @@ function BF:PlaceHeaders()
             if rowIndex > 0 then
                 local upc = header:GetAttribute("unitsPerColumn") or 5
                 if horizontal then
-                    local step = upc * ((header.frameWidth or 0) + spacingH)
+                    local step = upc * ((header.frameWidth or 0) + spacingH) + rowGap
                     ox = rowIndex * step
                     if mainGroupAnchor:find("RIGHT") then ox = -ox end
                 else
-                    local step = upc * ((header.frameHeight or 0) + spacingV)
+                    local step = upc * ((header.frameHeight or 0) + spacingV) + rowGap
                     oy = -rowIndex * step
                     if mainGroupAnchor:find("BOTTOM") then oy = -oy end
                 end
@@ -2645,6 +2648,10 @@ function BF:GetConfiguredGridExtent(ap, isParty, dirOverride)
     end
     local fullW = (gridCols * fw + math.max(0, gridCols - 1) * spH) * scale
     local fullH = (gridRows * fh + math.max(0, gridRows - 1) * spV) * scale
+    if wrapRows > 1 then
+        local gap = (wrapRows - 1) * self:PixelSnap(tonumber(sp.raidGroupRowSpacing) or 0) * scale
+        if isH then fullW = fullW + gap else fullH = fullH + gap end
+    end
     return fullW, fullH
 end
 

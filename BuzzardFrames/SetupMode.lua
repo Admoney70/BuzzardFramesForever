@@ -1935,7 +1935,10 @@ function BF:_ReconfigureTestFrames(profile, activeCount)
         end
         bW = cols * layoutW + math.max(0, cols - 1) * spacingH
         bH = rows * layoutH + math.max(0, rows - 1) * spacingV
+        local gap = (wrapRows - 1) * BF:PixelSnap(tonumber(sp.raidGroupRowSpacing) or 0)
+        if isHorizGrow then bW = bW + gap else bH = bH + gap end
     end
+    local rowGap = (perRow > 0) and BF:PixelSnap(tonumber(sp.raidGroupRowSpacing) or 0) or 0
 
     -- Position active frames using the shared grid helper.
     for i, frame in ipairs(frames) do
@@ -1960,18 +1963,23 @@ function BF:_ReconfigureTestFrames(profile, activeCount)
                 local colX, rowY = ComputeGridPosition(
                     i - 1, unitsPerColumn, isHorizGrow,
                     gridCols, gridRows, visibleGroupIndices, unitsPerColumn)
+                local wrapRow = 0
                 if perRow > 0 then
                     if isHorizGrow then
-                        colX = colX + math.floor(rowY / perRow) * unitsPerColumn
+                        wrapRow = math.floor(rowY / perRow)
+                        colX = colX + wrapRow * unitsPerColumn
                         rowY = rowY % perRow
                     else
-                        rowY = rowY + math.floor(colX / perRow) * unitsPerColumn
+                        wrapRow = math.floor(colX / perRow)
+                        rowY = rowY + wrapRow * unitsPerColumn
                         colX = colX % perRow
                     end
                 end
+                local gapX = isHorizGrow and wrapRow * rowGap or 0
+                local gapY = isHorizGrow and 0 or wrapRow * rowGap
                 frame:SetPoint(groupAnchor, header, groupAnchor,
-                    xMult * colX * (layoutW + spacingH),
-                    yMult * rowY * (layoutH + spacingV))
+                    xMult * (colX * (layoutW + spacingH) + gapX),
+                    yMult * (rowY * (layoutH + spacingV) + gapY))
                 frame:SetAlpha(SETUP_FRAME_ALPHA)
                 frame:Show()
             end
