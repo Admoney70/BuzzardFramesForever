@@ -134,6 +134,15 @@ end
 -- ============================================================
 
 function BF:ShouldShowPowerBar(unit, frame)
+    -- Pet frames never show a power bar (PowerBar:Update hides it). Saying so
+    -- here too keeps the container from reserving the bar's height, which
+    -- left an empty strip under the pet's health bar.
+    if frame then
+        local header = frame._bf_parentHeader
+        if header == nil then header = frame:GetParent() end
+        if header and header.isPetFrame then return false end
+    end
+
     local hp = getHealthPowerProfile(frame)
     if not hp then return false end
 
