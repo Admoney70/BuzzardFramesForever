@@ -1450,7 +1450,10 @@ local function PresetFilterGroups(effect)
           end },
         { control = "switch", label = "Exclude Applied by Friendly",
           bind = "debuffSimpleExcludeFriendly", wide = true,
-          desc = "Hide debuffs applied by players and the environment.",
+          desc = "Hide debuffs applied by players and the environment. "
+              .. "Only in dungeons, raids and scenarios: elsewhere enemy "
+              .. "players' debuffs (Mortal Strike in a battleground) count "
+              .. "as \"applied by players\" too, so everything shows there.",
           hidden = SimpleOnlyHidden, disabled = "combat", onChange = effect,
           get = OffUnlessTrue(DP, "debuffSimpleExcludeFriendly") },
         { control = "dropdown", label = "Base Filter", bind = "debuffBaseFilter",
@@ -1462,7 +1465,10 @@ local function PresetFilterGroups(effect)
           desc = "Which debuffs the \"Other Debuffs\" row shows before the "
               .. "debuff types below are separated out of it.\n\nShow All "
               .. "(Exclude Applied by Friendly) hides debuffs applied by "
-              .. "players and the environment.\n\nBlizzard Filter shows only "
+              .. "players and the environment -- only in dungeons, raids and "
+              .. "scenarios; in battlegrounds and the open world it shows "
+              .. "everything, so enemy players' debuffs are not hidden."
+              .. "\n\nBlizzard Filter shows only "
               .. "debuffs the game flags to show on raid frames, the same "
               .. "rule the default raid frames use.",
           options = {

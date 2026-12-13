@@ -784,6 +784,7 @@ local function DebuffShapeSig(ac, claimSuffix, claims, myTypesSig, flowSig)
         -- is a different shape and must invalidate the memo -- exactly like
         -- the normal-mode Base Filter term that follows.
         .. (ac.debuffSimpleExcludeFriendly == true and "f" or "F")
+        .. (BF._friendlyOnlyZone and "z" or "Z")
         .. (ac.debuffBaseFilter or "none")
         .. (ac.debuffShowOther ~= false and "|O1:" or "|O0:")
         .. tostring(BF:DebuffRankOf(ac, "other"))
@@ -1227,7 +1228,7 @@ function ResolveDebuffShape(parent, ac, claimSuffix, claims, flowSet, flowSig)
                 -- nothing else. Dispellable by Me and the split Boss/Role
                 -- group stay independent of it -- a boss debuff or one you can
                 -- dispel has to show whoever applied it.
-                if ac.debuffSimpleExcludeFriendly == true then
+                if ac.debuffSimpleExcludeFriendly == true and BF._friendlyOnlyZone then
                     cand.isFromPlayerOrPlayerPet = false
                 end
             end
@@ -1324,7 +1325,12 @@ function ResolveDebuffShape(parent, ac, claimSuffix, claims, flowSet, flowSig)
             -- mean boss auras show, even one you applied yourself -- and
             -- debuff containers compose their own candidates.
             local bfKey = ac.debuffBaseFilter or "none"
-            if bfKey == "noplayer" then
+            -- isFromPlayerOrPlayerPet is "applied by ANY player", enemy
+            -- players included, so the rule only holds where every other
+            -- player is friendly: dungeons, raids, scenarios. Elsewhere (a
+            -- battleground, world PvP) it would hide an enemy's Mortal
+            -- Strike, so it is not applied there (see _friendlyOnlyZone).
+            if bfKey == "noplayer" and BF._friendlyOnlyZone then
                 cand.isFromPlayerOrPlayerPet = false
             end
             -- (Base Filter "blizzard" is a TOKEN -- see DEBUFF_BASE_FILTERS --
@@ -4041,3 +4047,39 @@ end
 
 BF:RegisterIndicator(DebuffIcons)
 DebuffIcons:EnableDeferredUpdates()
+
+-- ============================================================
+-- Exclude Applied by Friendly: only in PvE instances.
+-- BF._friendlyOnlyZone is true in a dungeon, raid or scenario, where every
+-- other player is on your side; the "noplayer" Base Filter (and Simple
+-- Mode's copy) apply their isFromPlayerOrPlayerPet exclusion only then.
+-- Re-evaluated on zone changes; a change re-shapes the debuff groups (the
+-- flag is part of DebuffShapeSig), deferred out of combat.
+-- ============================================================
+do
+    local function InPvEInstance()
+        local _, instanceType = GetInstanceInfo()
+        return instanceType == "party" or instanceType == "raid"
+            or instanceType == "scenario"
+    end
+    local pendingRefresh = false
+    local zf = CreateFrame("Frame")
+    zf:RegisterEvent("PLAYER_ENTERING_WORLD")
+    zf:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    zf:RegisterEvent("PLAYER_REGEN_ENABLED")
+    zf:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_ENABLED" then
+            if not pendingRefresh then return end
+        else
+            local now = InPvEInstance()
+            if (BF._friendlyOnlyZone or false) == now then return end
+            BF._friendlyOnlyZone = now
+        end
+        if InCombatLockdown() then pendingRefresh = true; return end
+        pendingRefresh = false
+        C_Timer.After(0.5, function()
+            if InCombatLockdown() then pendingRefresh = true; return end
+            if BF.RefreshDebuffsOnly then BF:RefreshDebuffsOnly() end
+        end)
+    end)
+end
