@@ -4685,6 +4685,35 @@ do
 end
 
 -- Grid2: ReloadLayout
+-- One full RefreshAllAuras after a layout switch (see ReloadLayout), a
+-- moment later so the rebuild and its deferred tail have finished; out of
+-- combat only (it re-lays-out every frame), so a switch in combat runs it at
+-- PLAYER_REGEN_ENABLED. Coalesced: a burst of switches refreshes once.
+do
+    local queued, pending = false, false
+    local regen = CreateFrame("Frame")
+    regen:SetScript("OnEvent", function(self)
+        self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        if pending then
+            pending = false
+            BF:QueueLayoutSwitchAuraRefresh()
+        end
+    end)
+    function BF:QueueLayoutSwitchAuraRefresh()
+        if queued then return end
+        queued = true
+        C_Timer.After(1, function()
+            queued = false
+            if InCombatLockdown() then
+                pending = true
+                regen:RegisterEvent("PLAYER_REGEN_ENABLED")
+                return
+            end
+            if BF.RefreshAllAuras then BF:RefreshAllAuras() end
+        end)
+    end
+end
+
 function BF:ReloadLayout(force)
     if not UnitExists("player") then return end
 
@@ -4932,6 +4961,15 @@ function BF:ReloadLayout(force)
         self._forceReload = (force
             or self._contextIsRaid ~= self.instContextIsRaid
             or currentFlatID ~= self.instFlatID) and true or nil
+        -- Fork: a layout SWITCH (party <-> raid, or another flat for the new
+        -- group size, e.g. joining a battleground) also gets one full aura
+        -- refresh afterwards -- the same pass the options panel runs when
+        -- the buff/debuff size changes. Without it the aura containers could
+        -- keep the previous layout's buff/debuff sizes until a /reload.
+        if self._contextIsRaid ~= self.instContextIsRaid
+           or currentFlatID ~= self.instFlatID then
+            self:QueueLayoutSwitchAuraRefresh()
+        end
         -- Grid2 pattern: if in combat, queue ReloadLayout for after combat
         if not self:RunSecure(3, self, "ReloadLayout") then
             self:SetGroupType(gt, instanceType, maxPlayers, maxGroup, autoCap,
