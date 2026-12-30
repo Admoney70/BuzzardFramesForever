@@ -1468,12 +1468,17 @@ local function PresetFilterGroups(effect)
               .. "players and the environment -- only in dungeons, raids and "
               .. "scenarios; in battlegrounds and the open world it shows "
               .. "everything, so enemy players' debuffs are not hidden."
+              .. "\n\nShow All (Hide Friendly Debuffs) hides only the debuffs "
+              .. "friendly players put on you (Weakened Soul, Forbearance, "
+              .. "Recently Bandaged, Hypothermia); environment and boss "
+              .. "mechanic debuffs still show."
               .. "\n\nBlizzard Filter shows only "
               .. "debuffs the game flags to show on raid frames, the same "
               .. "rule the default raid frames use.",
           options = {
               { value = "none",     text = "Show All Debuffs" },
               { value = "noplayer", text = "Show All (Exclude Applied by Friendly)" },
+              { value = "nofriendly", text = "Show All (Hide Friendly Debuffs)" },
               { value = "blizzard", text = "Blizzard Filter" },
           },
           hidden = NormalOnlyHidden, disabled = "combat", onChange = effect,

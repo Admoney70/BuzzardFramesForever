@@ -6555,6 +6555,13 @@ function BF:GetLongTermDebuffExcludes(inCombat)
     addSet(BF.SKYRIDING_SPELL_IDS,          skyride)
     addSet(BF.ARCANE_EMPOWERMENT_SPELL_IDS, arcane)
     addSet(BF.TIME_TRIAL_SPELL_IDS,         trial)
+    -- Fork: Base Filter "Show All (Hide Friendly Debuffs)" -- the known
+    -- friendly-applied debuffs, hidden in and out of combat.
+    local ac = BF.AuraCache
+    if ac and ac.debuffBaseFilter == "nofriendly" and BF.FRIENDLY_DEBUFF_IDS then
+        for sid in pairs(BF.FRIENDLY_DEBUFF_IDS) do _ltdExcludes[sid] = true end
+        sig = sig .. "nf"
+    end
     return _ltdExcludes, sig
 end
 

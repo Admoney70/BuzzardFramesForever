@@ -356,6 +356,11 @@ local DEBUFF_BASE_FILTERS = {
     -- debuffBaseFilter value resolves here and the `or DEBUFF_BASE_FILTERS.none`
     -- fallback never silently swallows a real value.
     noplayer = "HARMFUL|INCLUDE_NAME_PLATE_ONLY",
+    -- Fork: "Show All (Hide Friendly Debuffs)" -- same tokens; the known
+    -- friendly-applied debuffs are excluded by spell ID instead
+    -- (BF.FRIENDLY_DEBUFF_IDS, via GetLongTermDebuffExcludes), so
+    -- environment and mechanic debuffs still show.
+    nofriendly = "HARMFUL|INCLUDE_NAME_PLATE_ONLY",
     -- "Blizzard Filter": the engine's own "flagged to show on raid frames in
     -- combat" token. STATIC -- it applies the in-combat visibility flag
     -- whatever the player's combat state.
