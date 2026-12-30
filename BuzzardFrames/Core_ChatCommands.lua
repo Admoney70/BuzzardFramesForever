@@ -22,7 +22,7 @@ function BF:OnChatCommand(input)
             debugreg = true, debugvis = true, debugcf = true, debugcolor = true,
             debugauras = true, debugreducedmax = true, debugpowercolor = true,
             debuglabels = true, debugspacing = true, petdebug = true,
-            debugflags = true, oufauras = true, ufrects = true,
+            oufauras = true, ufrects = true,  -- debugflags: ungated (fork)
             loadreport = true, prof = true, pingtest = true, gates = true,
             menudiag = true,
             exportaudit = true, exportsizes = true,
@@ -505,10 +505,13 @@ function BF:OnChatCommand(input)
                     end
                 end
                 print(string.format(
-                    "  [%d] id=%s %s | boss=%s role=%s prio=%s raid=%s npOnly=%s",
+                    "  [%d] id=%s %s | boss=%s role=%s prio=%s raid=%s npOnly=%s"
+                    .. " | fromPlayer=%s src=%s type=%s",
                     i, sv(a.spellId), sv(a.name),
                     tf(a.isBossAura), tf(role), tf(prio),
-                    tf(a.isRaid), tf(a.isNameplateOnly)))
+                    tf(a.isRaid), tf(a.isNameplateOnly),
+                    tf(a.isFromPlayerOrPlayerPet), sv(a.sourceUnit),
+                    sv(a.dispelName)))
             end
         end
         if unitArg then
