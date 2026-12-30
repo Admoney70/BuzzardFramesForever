@@ -10,17 +10,6 @@ BF.SATED_SPELL_IDS = {
     [264689] = true,  -- Fatigued (Hunter pet)
     [390435] = true,  -- Exhaustion (Evoker)
 }
--- Debuffs a FRIENDLY player puts on group members (fork, for the Base Filter
--- "Show All (Hide Friendly Debuffs)"): hidden by spell ID, so debuffs from
--- the environment and dungeon mechanics -- which the game also counts as
--- "applied by a player" -- still show.
-BF.FRIENDLY_DEBUFF_IDS = {
-    [6788]  = true,  -- Weakened Soul (Power Word: Shield)
-    [25771] = true,  -- Forbearance (Divine Shield / Protection, Lay on Hands)
-    [11196] = true,  -- Recently Bandaged
-    [41425] = true,  -- Hypothermia (Ice Block)
-}
-
 BF.DESERTER_SPELL_IDS = {
     [26013]  = true,  -- Deserter (BG)
     [71041]  = true,  -- Dungeon Deserter
