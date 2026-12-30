@@ -3645,6 +3645,10 @@ function DebuffIcons:UpdateDB(cache, flat, grp)
     -- ── v84 (Stage 5 §9.6 + §9.10): the debuff TYPE model ────────────────
     -- debuffShowMode and the four enlarge*Debuffs keys are GONE; they are read
     -- only by the dbVersion-66 migration, which resets these rows uniformly.
+    -- Fork: the retired "Show All (Hide Friendly Debuffs)" choice falls
+    -- back to Show All, in the saved setting too, so the dropdown is not
+    -- left blank.
+    if debuffsP.debuffBaseFilter == "nofriendly" then debuffsP.debuffBaseFilter = "none" end
     cache.debuffBaseFilter  = debuffsP.debuffBaseFilter or "none"
     cache.debuffShowOther   = debuffsP.debuffShowOther ~= false
     cache.debuffSortOrder   = debuffsP.debuffSortOrder or "recentLast"
